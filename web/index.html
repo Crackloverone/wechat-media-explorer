@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微信媒体库检索与空间分析工具</title>
+<link rel="stylesheet" href="/static/style.css?v=13">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%2335d07f'/><path d='M7 15V9h4.5a3 3 0 010 6H7z' fill='white'/></svg>">
+</head>
+<body>
+
+<!-- ============ 启动画面 ============ -->
+<div class="splash" id="splash">
+  <div class="splash-inner">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0a1a10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2.5" y="6" width="19" height="13" rx="3"></rect>
+        <path d="M10 12.2v3.6l3.2-1.8z" fill="#0a1a10" stroke="none"></path>
+        <circle cx="17.5" cy="9" r="0.6" fill="#0a1a10" stroke="none"></circle>
+      </svg>
+    </div>
+    <div style="text-align:center">
+      <div class="brand-title" style="font-size:16px">微信媒体库检索与空间分析工具</div>
+      <p id="splashMsg">正在读取文件索引…</p>
+    </div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+</div>
+
+<!-- ============ 选择微信文件夹 ============ -->
+<div class="setup" id="setup" hidden>
+  <div class="setup-card">
+    <div class="setup-head">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0a1a10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="6" width="19" height="13" rx="3"></rect>
+          <path d="M10 12.2v3.6l3.2-1.8z" fill="#0a1a10" stroke="none"></path>
+        </svg>
+      </div>
+      <div class="setup-titles">
+        <div class="setup-title">微信媒体库检索与空间分析工具</div>
+        <div class="setup-sub">选择微信文件夹，自动检索其中的视频、图片与文件</div>
+      </div>
+      <button class="icon-btn setup-close" id="setupClose" title="返回主界面" hidden>✕</button>
+    </div>
+
+    <div id="setupChoose">
+      <div class="setup-sec-label">自动检测到的微信目录</div>
+      <div class="cand-list" id="setupCands"></div>
+      <div class="setup-or"><span>或手动选择文件夹</span></div>
+      <div class="setup-row">
+        <button class="ghost-btn" id="setupBrowse">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          浏览文件夹…
+        </button>
+        <input id="setupPath" type="text" placeholder="或粘贴路径，如 D:\xwechat_files\wxid_xxx" spellcheck="false" autocomplete="off">
+        <button class="primary-btn" id="setupUse">使用此路径</button>
+      </div>
+      <p class="setup-tip">系统会自动识别微信账号目录（xwechat_files / WeChat Files / msg 等），检索其中的视频、照片、文档、压缩包等文件并建立缩略图索引。微信 4.0 的 .dat 为加密聊天图片，无法直接解码，不在检索范围内。</p>
+    </div>
+
+    <div id="setupScan" hidden>
+      <div class="scan-box">
+        <div class="scan-ico"><i></i></div>
+        <div class="scan-path" id="setupTarget">—</div>
+        <div class="scan-scope" id="setupScope"></div>
+        <div class="bar scan-bar"><i id="setupBar" class="indet"></i></div>
+        <div class="scan-msg" id="setupMsg">正在准备…</div>
+        <button class="ghost-btn" id="setupBack" hidden>返回主界面</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 目录浏览 ============ -->
+<div class="fbrowse" id="fbrowse" hidden>
+  <div class="fb-card">
+    <div class="fb-head">
+      <b>选择文件夹</b>
+      <button class="icon-btn sm" id="fbClose" title="关闭">✕</button>
+    </div>
+    <div class="fb-crumbs" id="fbCrumbs"></div>
+    <div class="fb-list" id="fbList"></div>
+    <div class="fb-foot">
+      <div class="fb-hint" id="fbHint"></div>
+      <div class="fb-acts">
+        <button class="ghost-btn" id="fbCancel">取消</button>
+        <button class="primary-btn" id="fbPick">选择此文件夹</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 存储空间可视化 ============ -->
+<div class="storage" id="storage" hidden>
+  <div class="st-card">
+    <div class="st-head">
+      <div class="st-head-l">
+        <div class="st-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M14.8 3.6a8.6 8.6 0 0 1 5.6 5.6h-5.6z"/></svg>
+        </div>
+        <div class="st-titles">
+          <div class="st-title">微信存储空间</div>
+          <div class="st-path" id="stPath">—</div>
+        </div>
+      </div>
+      <div class="st-head-r">
+        <button class="ghost-btn sm" id="stRefresh" title="重新统计目录占用">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4.5V10H15"/></svg>
+          重新统计
+        </button>
+        <button class="icon-btn sm" id="stClose" title="关闭 (Esc)">✕</button>
+      </div>
+    </div>
+
+    <div class="st-loading" id="stLoading" hidden>
+      <div class="scan-ico"><i></i></div>
+      <b>正在统计目录占用…</b>
+      <span id="stLoadingMsg">正在遍历所有文件（含缓存、数据库与加密图片）</span>
+    </div>
+
+    <div class="st-body" id="stBody" hidden>
+      <div class="st-hero">
+        <div class="st-donut" id="stDonut">
+          <div class="st-donut-in"><b id="stTotal">—</b><span>总占用</span></div>
+        </div>
+        <div class="st-hero-r">
+          <div class="st-hero-top">
+            <b id="stHeroTotal">—</b>
+            <span>整个微信目录占用的磁盘空间<em class="st-files" id="stFiles"></em></span>
+          </div>
+          <div class="st-bar" id="stBar"></div>
+          <div class="st-legend" id="stLegend"></div>
+        </div>
+      </div>
+
+      <div class="st-cols">
+        <div class="st-panel">
+          <div class="st-panel-h"><b>按类型</b><span>点击「视频 / 图片 / 文档」可跳转浏览</span></div>
+          <div class="st-list" id="stCats"></div>
+        </div>
+        <div class="st-panel">
+          <div class="st-panel-h"><b>占用最多的目录</b><span>子目录</span></div>
+          <div class="st-list" id="stDirs"></div>
+        </div>
+      </div>
+
+      <div class="st-panel st-panel-full">
+        <div class="st-panel-h"><b>文件类型明细</b><span>按占用从大到小</span></div>
+        <div class="st-exts" id="stExts"></div>
+      </div>
+
+      <div class="st-note" id="stNote"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主体 ============ -->
+<div class="app">
+
+  <!-- -------- 侧边栏 -------- -->
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0a1a10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="6" width="19" height="13" rx="3"></rect>
+          <path d="M10 12.2v3.6l3.2-1.8z" fill="#0a1a10" stroke="none"></path>
+          <circle cx="17.5" cy="9" r="0.6" fill="#0a1a10" stroke="none"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">微信媒体库</div>
+        <div class="brand-sub">检索与空间分析工具</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="stTotal">—</b><span>媒体总数</span></div>
+      <div class="stat"><b id="stSize">—</b><span>占用空间</span></div>
+      <div class="stat"><b id="stVideo">—</b><span>视频</span></div>
+      <div class="stat"><b id="stPhoto">—</b><span>照片</span></div>
+    </div>
+
+    <div class="rail-block">
+      <div class="rail-label">浏览</div>
+      <button class="nav-item active" data-tab="all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+        <span class="t">全部媒体</span><span class="n" id="nAll">0</span>
+      </button>
+      <button class="nav-item" data-tab="video">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="5" width="13" height="14" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>
+        <span class="t">视频</span><span class="n" id="nVideo">0</span>
+      </button>
+      <button class="nav-item" data-tab="photo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 4 3 3-2.5 4 4"/></svg>
+        <span class="t">照片</span><span class="n" id="nPhoto">0</span>
+      </button>
+      <button class="nav-item" data-tab="file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg>
+        <span class="t">文件</span><span class="n" id="nFile">0</span>
+      </button>
+      <button class="nav-item" data-tab="cover">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2.5" stroke-dasharray="3.2 2.6"/></svg>
+        <span class="t">残留封面</span><span class="n" id="nCover">0</span>
+      </button>
+      <button class="nav-item" data-tab="fav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/></svg>
+        <span class="t">我的收藏</span><span class="n" id="nFav">0</span>
+      </button>
+    </div>
+
+    <div class="rail-block">
+      <div class="rail-label">分析</div>
+      <button class="nav-item" id="btnStorage" title="查看微信目录的存储占用可视化">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M14.8 3.6a8.6 8.6 0 0 1 5.6 5.6h-5.6z"/></svg>
+        <span class="t">存储空间</span><span class="n" id="nStore"></span>
+      </button>
+    </div>
+
+    <div class="rail-block">
+      <div class="rail-label">时间轴</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <div class="rail-foot">
+      <div class="dirbox" id="dirbox">
+        <div class="dirbox-label">媒体目录</div>
+        <div class="dirbox-path" id="dirPath" title="">未选择</div>
+        <div class="dirbox-scope" id="dirScope"></div>
+        <button class="ghost-btn" id="btnChangeRoot">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          更换目录…
+        </button>
+      </div>
+      <div class="cache-box">
+        <div class="cache-top"><span>缩略图缓存</span><b id="cachePct">0%</b></div>
+        <div class="bar"><i id="cacheBar"></i></div>
+        <div class="cache-top" style="margin:8px 0 0"><span id="cacheDesc">准备中…</span></div>
+      </div>
+      <button class="ghost-btn" id="btnOpenRoot">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        打开源文件夹
+      </button>
+      <button class="ghost-btn" id="btnTrash">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>
+        回收目录（已删）
+      </button>
+    </div>
+  </aside>
+
+  <!-- -------- 主内容 -------- -->
+  <div class="main">
+    <div class="topbar">
+      <button class="icon-btn rail-toggle" id="btnRail" title="菜单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>
+        <input id="search" type="search" placeholder="搜索月份、日期或文件名…" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </div>
+
+      <select class="select" id="sort">
+        <option value="new">最新在前</option>
+        <option value="old">最早在前</option>
+        <option value="big">文件最大</option>
+        <option value="small">文件最小</option>
+        <option value="long">时长最长</option>
+      </select>
+
+      <div class="density" id="density">
+        <button data-cols="2" title="大图"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
+        <button data-cols="3" title="中图"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg></button>
+        <button data-cols="4" class="active" title="小图"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="4" height="4" rx="1"/><rect x="7.3" y="2" width="4" height="4" rx="1"/><rect x="12.6" y="2" width="4" height="4" rx="1"/><rect x="17.9" y="2" width="4" height="4" rx="1"/><rect x="2" y="7.3" width="4" height="4" rx="1"/><rect x="7.3" y="7.3" width="4" height="4" rx="1"/><rect x="12.6" y="7.3" width="4" height="4" rx="1"/><rect x="17.9" y="7.3" width="4" height="4" rx="1"/><rect x="2" y="12.6" width="4" height="4" rx="1"/><rect x="7.3" y="12.6" width="4" height="4" rx="1"/><rect x="12.6" y="12.6" width="4" height="4" rx="1"/><rect x="17.9" y="12.6" width="4" height="4" rx="1"/><rect x="2" y="17.9" width="4" height="4" rx="1"/><rect x="7.3" y="17.9" width="4" height="4" rx="1"/><rect x="12.6" y="17.9" width="4" height="4" rx="1"/><rect x="17.9" y="17.9" width="4" height="4" rx="1"/></svg></button>
+        <button data-cols="6" title="紧凑"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="3" height="3" rx="0.8"/><rect x="6.5" y="2" width="3" height="3" rx="0.8"/><rect x="11" y="2" width="3" height="3" rx="0.8"/><rect x="15.5" y="2" width="3" height="3" rx="0.8"/><rect x="20" y="2" width="2" height="3" rx="0.8"/><rect x="2" y="6.5" width="3" height="3" rx="0.8"/><rect x="6.5" y="6.5" width="3" height="3" rx="0.8"/><rect x="11" y="6.5" width="3" height="3" rx="0.8"/><rect x="15.5" y="6.5" width="3" height="3" rx="0.8"/><rect x="20" y="6.5" width="2" height="3" rx="0.8"/><rect x="2" y="11" width="3" height="3" rx="0.8"/><rect x="6.5" y="11" width="3" height="3" rx="0.8"/><rect x="11" y="11" width="3" height="3" rx="0.8"/><rect x="15.5" y="11" width="3" height="3" rx="0.8"/><rect x="20" y="11" width="2" height="3" rx="0.8"/><rect x="2" y="15.5" width="3" height="3" rx="0.8"/><rect x="6.5" y="15.5" width="3" height="3" rx="0.8"/><rect x="11" y="15.5" width="3" height="3" rx="0.8"/><rect x="15.5" y="15.5" width="3" height="3" rx="0.8"/><rect x="20" y="15.5" width="2" height="3" rx="0.8"/><rect x="2" y="20" width="3" height="2" rx="0.8"/><rect x="6.5" y="20" width="3" height="2" rx="0.8"/><rect x="11" y="20" width="3" height="2" rx="0.8"/><rect x="15.5" y="20" width="3" height="2" rx="0.8"/><rect x="20" y="20" width="2" height="2" rx="0.8"/></svg></button>
+      </div>
+
+      <button class="sel-btn" id="btnSelect" title="多选 / 删除">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.4l2.6 2.6L16 9.4"/></svg>
+        <span>选择</span>
+      </button>
+
+      <button class="icon-btn" id="btnRefresh" title="重新扫描文件夹">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4.5V10H15"/></svg>
+      </button>
+    </div>
+
+    <div class="resultbar" id="resultbar"></div>
+    <div class="feed" id="feed"></div>
+  </div>
+</div>
+
+<!-- ============ 灯箱 ============ -->
+<div class="viewer" id="viewer">
+  <div class="v-head">
+    <div class="v-title"><b id="vTitle">—</b><span id="vSub"></span></div>
+    <div class="v-actions">
+      <button class="icon-btn" id="vFav" title="收藏 (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/></svg>
+      </button>
+      <button class="icon-btn" id="vFolder" title="在文件夹中显示">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      </button>
+      <button class="icon-btn" id="vPlayer" title="用系统播放器打开">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.6l5.4 3.4-5.4 3.4z"/></svg>
+      </button>
+      <button class="icon-btn" id="vDownload" title="下载">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
+      </button>
+      <button class="icon-btn" id="vClose" title="关闭 (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="v-stage" id="vStage">
+    <img id="vImg" alt="" hidden>
+    <video id="vVideo" controls playsinline hidden></video>
+    <div class="v-fallback" id="vFallback">
+      <b>浏览器无法播放这个视频</b>
+      <span>可能是编码格式（如 H.265）不被支持，可以用系统播放器打开。</span>
+      <button class="ghost-btn" id="vFallbackBtn" style="margin-top:4px">用系统播放器打开</button>
+    </div>
+    <div class="v-file" id="vFile" hidden>
+      <div class="v-file-card">
+        <div class="v-fext" id="vFext">FILE</div>
+        <b id="vFname">文件名</b>
+        <span class="v-fhint">网页无法直接预览这类文件，可以用系统默认程序打开，或在文件夹中定位。</span>
+        <div class="v-fbtns">
+          <button class="ghost-btn" id="vFileOpen">用默认程序打开</button>
+          <button class="ghost-btn" id="vFileLoc">在文件夹中显示</button>
+        </div>
+      </div>
+    </div>
+    <div class="v-spinner"><i></i></div>
+    <button class="v-nav prev" id="vPrev" title="上一项 (←)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="v-nav next" id="vNext" title="下一项 (→)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <div class="v-foot">
+    <div class="meta" id="vMeta"></div>
+    <div class="path" id="vPath"></div>
+    <div class="v-counter" id="vCounter"></div>
+  </div>
+</div>
+
+<div class="selbar" id="selbar" hidden>
+  <div class="sel-info">
+    <b id="selCount">0</b> 项已选<span class="dot">·</span><span id="selSize">0 B</span>
+  </div>
+  <div class="sel-acts">
+    <button class="ghost-btn sm" id="selAll">全选当前</button>
+    <button class="ghost-btn sm" id="selNone">清空</button>
+    <button class="danger-btn" id="selDelete">删除所选</button>
+    <button class="icon-btn sm" id="selExit" title="退出选择 (Esc)">✕</button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="/static/app.js?v=13"></script>
+</body>
+</html>

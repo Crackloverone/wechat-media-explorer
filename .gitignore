@@ -1,0 +1,10 @@
+# 运行时与本地私有数据（不入库，避免上传个人目录/文件信息）
+.cache/
+.trash/
+config.json
+docs/
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
